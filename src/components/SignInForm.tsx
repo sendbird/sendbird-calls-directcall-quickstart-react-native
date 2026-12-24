@@ -9,9 +9,9 @@ import SBTextInput from './SBTextInput';
 
 type Props = {
   userId: string;
-  accessToken?: string;
-  onChange: (value: { userId: string; accessToken?: string }) => void;
-  onSubmit: (value: { userId: string; accessToken?: string }) => void;
+  accessToken: string;
+  onChange: (value: { userId: string; accessToken: string }) => void;
+  onSubmit: (value: { userId: string; accessToken: string }) => void;
   containerStyle?: StyleProp<ViewStyle>;
 };
 const SignInForm = ({ userId, accessToken, onSubmit, onChange, containerStyle }: Props) => {
@@ -30,7 +30,10 @@ const SignInForm = ({ userId, accessToken, onSubmit, onChange, containerStyle }:
       <SBTextInput
         value={accessToken}
         onChangeText={(accessToken) => onChange({ userId, accessToken })}
-        placeholder={'Access token (optional)'}
+        placeholder={'Access token'}
+        secureTextEntry
+        autoCapitalize={'none'}
+        autoCorrect={false}
         style={styles.input}
       />
       <SBButton style={styles.button} onPress={() => onSubmit({ userId, accessToken })}>

@@ -8,6 +8,7 @@ import AuthManager from '../../../libs/AuthManager';
 import TokenManager from '../../../libs/TokenManager';
 import { DirectRoutes } from '../../../navigations/routes';
 import { useDirectNavigation } from '../../../navigations/useDirectNavigation';
+import { AppLogger } from '../../../utils/logger';
 
 const DirectCallSettingsScreen = () => {
   const { navigation } = useDirectNavigation<DirectRoutes.SETTINGS>();
@@ -47,7 +48,12 @@ const DirectCallSettingsScreen = () => {
       profileUrl={currentUser.profileUrl}
       onPressApplicationInformation={() => navigation.navigate(DirectRoutes.APP_INFO)}
       onPressSignOut={async () => {
-        await unregisterToken();
+        try {
+          await unregisterToken();
+        } catch (e) {
+          // For example, push notifications are turned off for the application. Sign out anyway.
+          AppLogger.warn('Failed to unregister the push token:', e);
+        }
         await deauthenticate();
       }}
     />
