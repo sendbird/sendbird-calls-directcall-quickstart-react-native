@@ -2,6 +2,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { Platform, StatusBar } from 'react-native';
+import RNVoipPushNotification from 'react-native-voip-push-notification';
 
 import { SendbirdCalls, SoundType } from '@sendbird/calls-react-native';
 
@@ -10,10 +11,9 @@ import {
   setNotificationForegroundService,
   startRingingWithNotification,
 } from './src/callHandler/android';
-import { setupCallKit, startRingingWithCallKit } from './src/callHandler/ios';
+import { endCallKitCall, setupCallKit, startRingingWithCallKit } from './src/callHandler/ios';
 import { AuthProvider, useAuthContext } from './src/contexts/AuthContext';
 import { CALL_PERMISSIONS, usePermissions } from './src/hooks/usePermissions';
-import AuthManager from './src/libs/AuthManager';
 import CallHistoryManager from './src/libs/CallHistoryManager';
 import { navigationRef } from './src/libs/StaticNavigation';
 import { DirectRoutes } from './src/navigations/routes';
@@ -53,15 +53,12 @@ SendbirdCalls.setListener({
     const directCall = await SendbirdCalls.getDirectCall(call.callId);
 
     if (!SendbirdCalls.currentUser) {
-      const credential = await AuthManager.getSavedCredential();
-
-      if (credential) {
-        // Authenticate before accept
-        await SendbirdCalls.authenticate(credential);
-      } else {
-        // Invalid user call
-        return directCall.end();
+      // This sample doesn't store the access token, so it can't log in here and ends the call.
+      // In production, get a token from your server and authenticate before you accept the call.
+      if (Platform.OS === 'ios') {
+        endCallKitCall(call);
       }
+      return directCall.end();
     }
 
     const unsubscribe = directCall.addListener({
@@ -81,6 +78,12 @@ SendbirdCalls.setListener({
     }
   },
 });
+
+// iOS delivers VoIP pushes only after this call. Register at launch, not only after login,
+// so that a call that starts the app is always reported to CallKit.
+if (Platform.OS === 'ios') {
+  RNVoipPushNotification.registerVoipToken();
+}
 
 export const Stack = createNativeStackNavigator();
 

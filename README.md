@@ -51,11 +51,26 @@ These steps detail how to set up the backend for a Sendbird-enabled application.
 2. Create or select a calls-enabled application on the dashboard.
 3. Note your Sendbird application ID for future reference.
 
-### Create test users
+### Create test users and access tokens
 
-1. On the Sendbird dashboard, navigate to the **Users** menu.
-2. Create at least two new users: one as a `caller`, and the other as a `callee`.
-3. Note the `user_id` of each user for future reference.
+This sample logs in with a user ID and an access token. Use the [Sendbird CLI](https://tools.docs.sendbird.com/readme/quickstart) 0.7.0 or later, which requires Node.js 22.23.4+ (22.x) or 24.22.1+ (24.x), to create at least two test users with an access token: one as a `caller`, and the other as a `callee`. In `sendbird setup`, select the application you use for this sample and save it as the default.
+
+```bash
+npm install -g @sendbird/cli@latest
+sendbird setup
+sendbird chat user create --user-id sample-user-1 --nickname "Sample User 1" --profile-url "" --issue-access-token true --secret-output ~/sample-user-1.json --yes
+sendbird chat user create --user-id sample-user-2 --nickname "Sample User 2" --profile-url "" --issue-access-token true --secret-output ~/sample-user-2.json --yes
+```
+
+Each command saves the user to a new file in your home directory. Open the file, and use the `access_token` value to log in.
+
+To get a token for an existing user, run the following command. It replaces the user's current token. The output file must not exist yet, so use a new file name each time.
+
+```bash
+sendbird chat user token issue --id USER_ID --secret-output ~/USER_ID-token.json --yes
+```
+
+The sample keeps the access token only in memory, so enter it again each time you restart the app. Don't put an access token in source code, `.env` files, or URLs. In production, your server should issue the token and send it to your app after the user logs in to your service.
 
 ### Specify the Application ID
 
@@ -64,25 +79,6 @@ To link your sample React-Native app to the Sendbird application specified in th
 ```ts
 SendbirdCalls.initialize('SAMPLE_APP_ID');
 ```
-
-### Allow the sample to connect
-For security, new Sendbird applications turn off logging in without an access token by default. To run this sample with only a user ID, turn it on only in a **test application**. If you enter an access token when you sign in, you don't need this setting.
-
-In the [Sendbird Dashboard](https://dashboard.sendbird.com), select your application, go to **Settings > Application > Security**, and set **Access token permission** to **Read & Write** (shown as **Call and answer** in the **Calls** column). Then select **Save**.
-
-Or use the [Sendbird CLI](https://tools.docs.sendbird.com/readme/quickstart) 0.7.0 or later, which requires Node.js 22.23.4+ (22.x) or 24.22.1+ (24.x). In `sendbird setup`, select your **test application** and save it as the default, because the next command changes that application.
-
-```bash
-npm install -g @sendbird/cli@latest
-sendbird setup
-sendbird app auth-policy set --guest-user-policy 0 --yes
-```
-
-To turn it off again, run the last command with `--guest-user-policy 2`.
-
-A user who has been issued a token always needs it, so to log in without a token, use a user ID that has none.
-
-> **Warning**: With this setting, anyone who has your application ID can log in as any user who has no token. Don't use it in production. Select **Deny login**, and authenticate users with a token.
 
 ### Additional Configuration
 
@@ -103,7 +99,7 @@ A user who has been issued a token always needs it, so to log in without a token
 ### Register push tokens
 
 #### Android
-FCM Push Notification enables receiving calls even when the app is in the background or in the terminated state.
+FCM Push Notification enables receiving calls even when the app is in the background or in the terminated state. This sample ends calls that arrive before you log in. See [How to make a call](#how-to-make-a-call).
 
 To make and receive calls, authenticate the user with Sendbird server with the `authenticate()` method and register a FCM push token to Sendbird server.
 
@@ -115,7 +111,7 @@ Furthermore, a valid FCM credential(Server Key) needs to be registered on the Se
 For more details about generating server key, refer to [How to Generate a FCM Server Key for Push Notification](https://sendbird.com/docs/calls/v1/android/guides/notifications).
 
 #### iOS
-VoIP Push Notification enables receiving calls even when the app is in the background or in the terminated state.
+VoIP Push Notification enables receiving calls even when the app is in the background or in the terminated state. This sample ends calls that arrive before you log in. See [How to make a call](#how-to-make-a-call).
 
 To make and receive calls, authenticate the user with Sendbird server with the `authenticate()` method and register a VoIP push token to Sendbird server.
 
@@ -128,8 +124,10 @@ For more details about generating certificates, refer to [How to Generate a Cert
 
 ### How to make a call
 
-1. Log in to the sample app on the primary device with the user ID set as the `caller`.
-2. Log in to the sample app on the secondary device using the ID of the user set as the `callee`. Alternatively, you can also use the Calls widget found on the Calls dashboard to log in as the `callee`.
+> **Note**: This sample doesn't store the access token, so you need to log in again after the app is closed. Until you log in, the sample ends incoming calls. To receive calls while your app is closed, get a token from your server when a call arrives, and authenticate before you accept the call.
+
+1. Log in to the sample app on the primary device with the user ID and access token of the `caller`.
+2. Log in to the sample app on the secondary device with the user ID and access token of the `callee`. Alternatively, you can also use the Calls widget found on the Calls dashboard to log in as the `callee`.
 3. On the primary device, specify the user ID of the `callee` and initiate a call.
 4. If all steps are followed correctly, an incoming call notification will appear on the device of the `callee`.
 5. Reverse the roles. Initiate a call from the other device.

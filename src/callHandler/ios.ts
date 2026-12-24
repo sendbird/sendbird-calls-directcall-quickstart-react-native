@@ -54,6 +54,13 @@ export const setupCallKitListeners = () => {
   };
 };
 
+// Closes the CallKit screen that AppDelegate showed for a call this app can't answer.
+export const endCallKitCall = ({ ios_callUUID }: DirectCallProperties) => {
+  if (ios_callUUID) {
+    RNCallKeep.reportEndCallWithUUID(ios_callUUID, 1);
+  }
+};
+
 export const startRingingWithCallKit = async (props: DirectCallProperties) => {
   if (props.remoteUser && props.ios_callUUID) {
     AppLogger.info('[startRingingWithCallKit] Report incoming call');
